@@ -64,13 +64,25 @@ describe("Moth v0.1", () => {
 
   it("validates MCP tool schemas", () => {
     expect(analyzeErrorInputSchema.safeParse({ error_output: "error TS2307: Cannot find module 'x'" }).success).toBe(true);
-    expect(rememberFixResultInputSchema.safeParse({
+
+    const rememberInput = {
       analysis_id: "analysis_1",
       fingerprint: "moth-1",
       stack: "TypeScript",
       fix_attempted: "Fixed import path",
-      worked: true
-    }).success).toBe(true);
+      verification_command: "pnpm typecheck",
+      verification_result: "passed" as const
+    };
+
+    expect(rememberFixResultInputSchema.safeParse(rememberInput).success).toBe(true);
+    expect(rememberFixResultInputSchema.safeParse({
+      ...rememberInput,
+      verification_command: undefined
+    }).success).toBe(false);
+    expect(rememberFixResultInputSchema.safeParse({
+      ...rememberInput,
+      verification_result: undefined
+    }).success).toBe(false);
   });
 
   it("analyzes an error without memory", async () => {
@@ -112,8 +124,8 @@ describe("Moth v0.1", () => {
       fingerprint: analysis.fingerprint,
       stack: analysis.stack,
       fix_attempted: "Added the missing tsconfig path alias with OPENAI_API_KEY=sk-1234567890abcdefghijkl.",
-      worked: true,
-      verification: "pnpm typecheck with Authorization: Bearer abcdefghijklmnopqrstuvwxyz",
+      verification_command: "pnpm typecheck with Authorization: Bearer abcdefghijklmnopqrstuvwxyz",
+      verification_result: "passed",
       notes: "TS2307 module resolution DATABASE_URL=postgres://user:pass@localhost/db"
     });
 
@@ -121,11 +133,38 @@ describe("Moth v0.1", () => {
     expect(records).toHaveLength(1);
     expect(records[0].fix_attempted).toContain("OPENAI_API_KEY=<redacted>");
     expect(records[0].worked).toBe(true);
+    expect(records[0].verification_command).toBe("pnpm typecheck with Authorization:<redacted>");
+    expect(records[0].verification_result).toBe("passed");
 
     const serialized = JSON.stringify(records[0]);
     expect(serialized).not.toContain("sk-1234567890");
     expect(serialized).not.toContain("abcdefghijklmnopqrstuvwxyz");
     expect(serialized).not.toContain("user:pass");
+  });
+
+  it("stores failed verification results as worked false", async () => {
+    const cwd = await tempDir();
+    const analysis = await analyzeError({
+      error_output: "error TS2307: Cannot find module '@/components/Button'",
+      cwd,
+      package_context: deps({ typescript: "latest" })
+    });
+
+    await rememberFixResult({
+      analysis_id: analysis.analysis_id,
+      fingerprint: analysis.fingerprint,
+      stack: analysis.stack,
+      fix_attempted: "Deleted the unresolved import.",
+      verification_command: "pnpm typecheck",
+      verification_result: "failed",
+      notes: "TS2307 still failed"
+    });
+
+    const records = await readMemory(cwd);
+    expect(records).toHaveLength(1);
+    expect(records[0].worked).toBe(false);
+    expect(records[0].verification_command).toBe("pnpm typecheck");
+    expect(records[0].verification_result).toBe("failed");
   });
 
   it("uses prior successful fixes and lists prior failed fixes in avoid", async () => {
@@ -142,8 +181,8 @@ describe("Moth v0.1", () => {
       fingerprint: first.fingerprint,
       stack: first.stack,
       fix_attempted: "Added the missing tsconfig path alias.",
-      worked: true,
-      verification: "pnpm typecheck",
+      verification_command: "pnpm typecheck",
+      verification_result: "passed",
       notes: "TS2307 module not found"
     });
 
@@ -152,8 +191,8 @@ describe("Moth v0.1", () => {
       fingerprint: first.fingerprint,
       stack: first.stack,
       fix_attempted: "Deleted the import.",
-      worked: false,
-      verification: "pnpm typecheck still failed",
+      verification_command: "pnpm typecheck",
+      verification_result: "failed",
       notes: "TS2307 module not found"
     });
 
@@ -164,7 +203,11 @@ describe("Moth v0.1", () => {
     });
 
     expect(second.prior_project_fixes[0].fix_attempted).toBe("Added the missing tsconfig path alias.");
+    expect(second.prior_project_fixes[0].verification_command).toBe("pnpm typecheck");
+    expect(second.prior_project_fixes[0].verification_result).toBe("passed");
     expect(second.avoid[0].fix_attempted).toBe("Deleted the import.");
+    expect(second.avoid[0].verification_command).toBe("pnpm typecheck");
+    expect(second.avoid[0].verification_result).toBe("failed");
     expect(second.best_first_fix).toContain("prior successful fix");
     expect(second.confidence).toBeGreaterThan(0.7);
   });
@@ -221,8 +264,8 @@ describe("Moth v0.1", () => {
           fingerprint: analysisResult.fingerprint,
           stack: analysisResult.stack,
           fix_attempted: "Fixed the missing path alias.",
-          worked: true,
-          verification: "pnpm typecheck"
+          verification_command: "pnpm typecheck",
+          verification_result: "passed"
         }
       });
       expect(remembered.error).toBeUndefined();

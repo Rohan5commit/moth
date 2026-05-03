@@ -5,8 +5,8 @@ export const rememberFixResultInputSchema = z.object({
   fingerprint: z.string().min(1, "fingerprint is required"),
   stack: z.string().min(1, "stack is required"),
   fix_attempted: z.string().min(1, "fix_attempted is required"),
-  worked: z.boolean(),
-  verification: z.string().optional(),
+  verification_command: z.string().min(1, "verification_command is required"),
+  verification_result: z.enum(["passed", "failed"]),
   notes: z.string().optional()
 });
 

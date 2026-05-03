@@ -2,7 +2,8 @@ import { z } from "zod";
 
 export const priorProjectFixSchema = z.object({
   fix_attempted: z.string(),
-  verification: z.string().optional(),
+  verification_command: z.string(),
+  verification_result: z.enum(["passed", "failed"]),
   notes: z.string().optional(),
   timestamp: z.string(),
   matched_by: z.array(z.string())
@@ -11,7 +12,8 @@ export const priorProjectFixSchema = z.object({
 export const avoidFixSchema = z.object({
   fix_attempted: z.string(),
   reason: z.string(),
-  verification: z.string().optional(),
+  verification_command: z.string(),
+  verification_result: z.enum(["passed", "failed"]),
   notes: z.string().optional(),
   timestamp: z.string(),
   matched_by: z.array(z.string())

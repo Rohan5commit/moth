@@ -32,7 +32,8 @@ export function matchMemory({ records, fingerprint, stack, keywords }: MatchMemo
 export function toPriorProjectFix(match: MemoryMatch): PriorProjectFix {
   return {
     fix_attempted: match.record.fix_attempted,
-    verification: match.record.verification,
+    verification_command: match.record.verification_command,
+    verification_result: match.record.verification_result,
     notes: match.record.notes,
     timestamp: match.record.timestamp,
     matched_by: match.matchedBy
@@ -43,7 +44,8 @@ export function toAvoidFix(match: MemoryMatch): AvoidFix {
   return {
     fix_attempted: match.record.fix_attempted,
     reason: "A similar prior fix attempt was recorded as failed in this project.",
-    verification: match.record.verification,
+    verification_command: match.record.verification_command,
+    verification_result: match.record.verification_result,
     notes: match.record.notes,
     timestamp: match.record.timestamp,
     matched_by: match.matchedBy
@@ -70,7 +72,7 @@ function scoreRecord(
     matchedBy.push(`stack:${stackOverlap.join(",")}`);
   }
 
-  const haystack = [record.stack, record.fix_attempted, record.verification, record.notes]
+  const haystack = [record.stack, record.fix_attempted, record.verification_command, record.verification_result, record.notes]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();

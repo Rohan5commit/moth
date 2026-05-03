@@ -7,7 +7,8 @@ export const fixMemoryRecordSchema = z.object({
   stack: z.string().min(1),
   fix_attempted: z.string().min(1),
   worked: z.boolean(),
-  verification: z.string().optional(),
+  verification_command: z.string().min(1),
+  verification_result: z.enum(["passed", "failed"]),
   notes: z.string().optional()
 });
 

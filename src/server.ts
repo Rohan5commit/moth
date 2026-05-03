@@ -38,7 +38,8 @@ export function createMothServer(): McpServer {
     "remember_fix_result",
     {
       title: "Remember Fix Result",
-      description: "Record whether an attempted fix worked for a previous Moth analysis.",
+      description:
+        "Record verified project-local fix memory after an applied fix and a clear verification pass or failure.",
       inputSchema: rememberFixResultInputSchema.shape,
       outputSchema: rememberFixResultOutputSchema.shape
     },

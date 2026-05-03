@@ -15,7 +15,8 @@ export async function rememberFixResult(input: RememberFixResultInput): Promise<
   const timestamp = new Date().toISOString();
   const record = fixMemoryRecordSchema.parse({
     timestamp,
-    ...redactedInput
+    ...redactedInput,
+    worked: redactedInput.verification_result === "passed"
   });
   const cwd = getAnalysisCwd(redactedInput.analysis_id) ?? process.cwd();
   const memoryPath = await appendMemory(cwd, record);

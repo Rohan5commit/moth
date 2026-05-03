@@ -136,16 +136,21 @@ Feedback/memory tool.
 * `fingerprint`
 * `stack`
 * `fix_attempted`
-* `worked`
-* optional `verification`
+* `verification_command`
+* `verification_result` (`passed` or `failed`)
 * optional `notes`
 
 Behavior:
 
 * validate required fields
+* may be called automatically only after a fix was applied and verification clearly passed or failed
+* must not be called for suggestions, unapplied changes, missing verification, ambiguous results, or guesses
+* derive stored `worked` from `verification_result`
 * create `.moth/` if missing
 * append one JSON object per line to `.moth/fix-memory.jsonl`
 * include timestamp
+* include `verification_command` and `verification_result`
+* redact before writing
 * do not analyze
 * do not modify source code
 * do not call `analyze_error`
