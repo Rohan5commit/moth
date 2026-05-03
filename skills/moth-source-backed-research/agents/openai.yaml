@@ -1,0 +1,4 @@
+interface:
+  display_name: "Moth Source Backed Research"
+  short_description: "Prefer credible sources for fixes."
+  default_prompt: "Research this fix with source-backed evidence."

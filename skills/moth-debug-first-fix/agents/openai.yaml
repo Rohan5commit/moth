@@ -1,0 +1,4 @@
+interface:
+  display_name: "Moth Debug First Fix"
+  short_description: "Analyze errors before patching."
+  default_prompt: "Use Moth to analyze this error before editing."

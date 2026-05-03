@@ -1,0 +1,3 @@
+Error: Module not found: Can't resolve '@/components/Button'
+./app/page.tsx:4:1
+Next.js build failed while compiling /app/page.tsx

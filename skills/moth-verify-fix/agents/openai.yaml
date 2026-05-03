@@ -1,0 +1,4 @@
+interface:
+  display_name: "Moth Verify Fix"
+  short_description: "Verify fixes with the smallest useful check."
+  default_prompt: "Verify this fix with the smallest relevant command."

@@ -1,0 +1,2 @@
+/src/hooks/useThing.ts
+  4:3  error  React Hook "useEffect" is called conditionally  react-hooks/rules-of-hooks

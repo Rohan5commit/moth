@@ -1,0 +1,3 @@
+PrismaClientKnownRequestError:
+The table `public.User` does not exist in the current database.
+Code: P2021
