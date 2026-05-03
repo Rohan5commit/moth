@@ -2,6 +2,7 @@
   "name": "moth",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "A lightweight MCP plugin for project-local, source-backed bug-fix analysis and fix memory.",
   "bin": {
