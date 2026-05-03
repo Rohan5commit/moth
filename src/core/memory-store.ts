@@ -1,6 +1,7 @@
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { fixMemoryRecordSchema, type FixMemoryRecord } from "../schemas/fix-memory-record.schema.js";
+import { redactUnknown } from "./redact.js";
 
 export const MEMORY_RELATIVE_PATH = path.join(".moth", "fix-memory.jsonl");
 const PROJECT_ROOT_MARKERS = ["package.json", "pnpm-lock.yaml", ".git"];
@@ -50,7 +51,7 @@ export async function readMemory(cwd?: string): Promise<FixMemoryRecord[]> {
     try {
       const parsed = fixMemoryRecordSchema.safeParse(JSON.parse(trimmed));
       if (parsed.success) {
-        records.push(parsed.data);
+        records.push(fixMemoryRecordSchema.parse(redactUnknown(parsed.data)));
       }
     } catch {
       // Ignore malformed lines so one bad record does not break future analysis.
@@ -62,8 +63,9 @@ export async function readMemory(cwd?: string): Promise<FixMemoryRecord[]> {
 
 export async function appendMemory(cwd: string | undefined, record: FixMemoryRecord): Promise<string> {
   const memoryPath = getMemoryFilePath(cwd);
+  const redactedRecord = fixMemoryRecordSchema.parse(redactUnknown(record));
   await fs.mkdir(path.dirname(memoryPath), { recursive: true });
-  await fs.appendFile(memoryPath, `${JSON.stringify(record)}\n`, "utf8");
+  await fs.appendFile(memoryPath, `${JSON.stringify(redactedRecord)}\n`, "utf8");
   return memoryPath;
 }
 

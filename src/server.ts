@@ -8,6 +8,7 @@ import {
   rememberFixResultInputSchema,
   rememberFixResultOutputSchema
 } from "./schemas/remember-fix-result.schema.js";
+import { redactUnknown } from "./core/redact.js";
 import { analyzeError } from "./tools/analyze-error.js";
 import { rememberFixResult } from "./tools/remember-fix-result.js";
 
@@ -67,7 +68,19 @@ function isMainModule(): boolean {
 
 if (isMainModule()) {
   main().catch((error) => {
-    console.error(error);
+    console.error(redactErrorForLogging(error));
     process.exit(1);
   });
+}
+
+function redactErrorForLogging(error: unknown): unknown {
+  if (error instanceof Error) {
+    return redactUnknown({
+      name: error.name,
+      message: error.message,
+      stack: error.stack
+    });
+  }
+
+  return redactUnknown(error);
 }

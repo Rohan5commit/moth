@@ -14,7 +14,7 @@ import { generateFingerprint } from "../src/core/fingerprint.js";
 import { normalizeError } from "../src/core/normalize-error.js";
 import { redactText, redactUnknown } from "../src/core/redact.js";
 import { detectStack } from "../src/core/detect-stack.js";
-import { readMemory, resolveProjectCwd } from "../src/core/memory-store.js";
+import { getMemoryFilePath, readMemory, resolveProjectCwd } from "../src/core/memory-store.js";
 import { createMothServer } from "../src/server.js";
 import { analyzeErrorInputSchema } from "../src/schemas/analyze-error.schema.js";
 import { fixBriefSchema } from "../src/schemas/fix-brief.schema.js";
@@ -47,17 +47,90 @@ describe("Moth v0.1", () => {
     expect(redacted).not.toContain("sk-1234567890");
     expect(redacted).not.toContain("user:pass");
     expect(redacted).not.toContain("abcdefghijklmnopqrstuvwxyz");
-    expect(redacted).toContain("<redacted>");
+    expect(redacted).toContain("[REDACTED_SECRET]");
+    expect(redacted).toContain("[REDACTED_DATABASE_URL]");
+    expect(redacted).toContain("[REDACTED_AUTH_HEADER]");
+    expect(redactText("C:\\repo\\src\\app.ts error TS2307 package @modelcontextprotocol/sdk")).toBe(
+      "C:\\repo\\src\\app.ts error TS2307 package @modelcontextprotocol/sdk"
+    );
 
     const object = redactUnknown({
       nested: {
         token: "secret-value",
+        DATABASE_URL: "postgres://user:pass@localhost/db",
+        private_key: "short-secret",
+        cookie: "session=secret",
         message: "safe text"
       }
     });
 
-    expect(object.nested.token).toBe("<redacted>");
+    expect(object.nested.token).toBe("[REDACTED_TOKEN]");
+    expect(object.nested.DATABASE_URL).toBe("[REDACTED_DATABASE_URL]");
+    expect(object.nested.private_key).toBe("[REDACTED_PRIVATE_KEY]");
+    expect(object.nested.cookie).toBe("[REDACTED_COOKIE]");
     expect(object.nested.message).toBe("safe text");
+
+    const dependencyContext = redactUnknown({
+      dependencies: {
+        "next-auth": "latest",
+        "@modelcontextprotocol/sdk": "1.29.0"
+      }
+    });
+    expect(dependencyContext.dependencies["next-auth"]).toBe("latest");
+    expect(dependencyContext.dependencies["@modelcontextprotocol/sdk"]).toBe("1.29.0");
+  });
+
+  it("redacts .env style API keys with stable placeholders", () => {
+    const redacted = redactText("OPENAI_API_KEY=\"sk-1234567890abcdefghijkl\"\nTOKEN=secret-token");
+
+    expect(redacted).toContain("OPENAI_API_KEY=[REDACTED_SECRET]");
+    expect(redacted).toContain("TOKEN=[REDACTED_TOKEN]");
+    expect(redacted).not.toContain("sk-1234567890abcdefghijkl");
+    expect(redacted).not.toContain("secret-token");
+  });
+
+  it("redacts bearer tokens and auth headers", () => {
+    const redacted = redactText(
+      "Authorization: Bearer abcdefghijklmnopqrstuvwxyz\nBearer zyxwvutsrqponmlkjihgfedcba"
+    );
+
+    expect(redacted).toContain("Authorization: [REDACTED_AUTH_HEADER]");
+    expect(redacted).toContain("Bearer [REDACTED_TOKEN]");
+    expect(redacted).not.toContain("abcdefghijklmnopqrstuvwxyz");
+    expect(redacted).not.toContain("zyxwvutsrqponmlkjihgfedcba");
+  });
+
+  it("redacts database URLs", () => {
+    const redacted = redactText(
+      "postgresql://user:pass@db.example.com:5432/app?sslmode=require mysql://root:secret@localhost/app mongodb+srv://user:pass@cluster.example/app redis://:password@localhost:6379/0"
+    );
+
+    expect(redacted.match(/\[REDACTED_DATABASE_URL\]/g)).toHaveLength(4);
+    expect(redacted).not.toContain("user:pass");
+    expect(redacted).not.toContain("root:secret");
+    expect(redacted).not.toContain(":password");
+  });
+
+  it("redacts private key blocks", () => {
+    const redacted = redactText(
+      "-----BEGIN RSA PRIVATE KEY-----\nabc123secret\n-----END RSA PRIVATE KEY-----"
+    );
+
+    expect(redacted).toBe("[REDACTED_PRIVATE_KEY]");
+    expect(redacted).not.toContain("abc123secret");
+  });
+
+  it("redacts cookie and basic auth headers", () => {
+    const redacted = redactText(
+      "Cookie: session=abc123; theme=dark\nSet-Cookie: auth=secret; HttpOnly\nAuthorization: Basic dXNlcjpwYXNz\nBasic dXNlcjpwYXNz"
+    );
+
+    expect(redacted).toContain("Cookie: [REDACTED_COOKIE]");
+    expect(redacted).toContain("Set-Cookie: [REDACTED_COOKIE]");
+    expect(redacted).toContain("Authorization: [REDACTED_AUTH_HEADER]");
+    expect(redacted).toContain("Basic [REDACTED_AUTH_HEADER]");
+    expect(redacted).not.toContain("session=abc123");
+    expect(redacted).not.toContain("dXNlcjpwYXNz");
   });
 
   it("normalizes errors and generates stable fingerprints across paths and line numbers", () => {
@@ -66,6 +139,20 @@ describe("Moth v0.1", () => {
 
     expect(left.keyLines[0]).toContain("TS2307");
     expect(generateFingerprint(left, "TypeScript")).toBe(generateFingerprint(right, "TypeScript"));
+  });
+
+  it("keeps fingerprints stable after redacting different secret values", async () => {
+    const cwd = await tempDir();
+    const first = await analyzeError({
+      error_output: "Error: request failed with OPENAI_API_KEY=sk-1234567890abcdefghijkl",
+      cwd
+    });
+    const second = await analyzeError({
+      error_output: "Error: request failed with OPENAI_API_KEY=sk-abcdefghijklmnopqrstuvwxyz123456",
+      cwd
+    });
+
+    expect(first.fingerprint).toBe(second.fingerprint);
   });
 
   it("detects common stacks from fixtures and package context", async () => {
@@ -198,15 +285,108 @@ describe("Moth v0.1", () => {
 
     const records = await readMemory(cwd);
     expect(records).toHaveLength(1);
-    expect(records[0].fix_attempted).toContain("OPENAI_API_KEY=<redacted>");
+    expect(records[0].fix_attempted).toContain("OPENAI_API_KEY=[REDACTED_SECRET]");
     expect(records[0].worked).toBe(true);
-    expect(records[0].verification_command).toBe("pnpm typecheck with Authorization:<redacted>");
+    expect(records[0].verification_command).toBe("pnpm typecheck with Authorization: [REDACTED_AUTH_HEADER]");
     expect(records[0].verification_result).toBe("passed");
+    expect(records[0].notes).toContain("DATABASE_URL=[REDACTED_DATABASE_URL]");
 
     const serialized = JSON.stringify(records[0]);
+    const rawMemoryFile = await readFile(getMemoryFilePath(cwd), "utf8");
     expect(serialized).not.toContain("sk-1234567890");
     expect(serialized).not.toContain("abcdefghijklmnopqrstuvwxyz");
     expect(serialized).not.toContain("user:pass");
+    expect(rawMemoryFile).not.toContain("sk-1234567890");
+    expect(rawMemoryFile).not.toContain("abcdefghijklmnopqrstuvwxyz");
+    expect(rawMemoryFile).not.toContain("user:pass");
+  });
+
+  it("does not return raw secrets from analyze_error input or legacy memory", async () => {
+    const cwd = await tempProject();
+    const errorOutput =
+      "Error: failed to connect DATABASE_URL=postgres://user:pass@localhost/app Authorization: Bearer abcdefghijklmnopqrstuvwxyz";
+    const commandToken = "ghp_1234567890abcdefghijklmnopqrst";
+    const openAiKey = "sk-1234567890abcdefghijkl";
+    const filePassword = "file-password-secret";
+    const vercelToken = "vercel_1234567890abcdefghijklmnopqrst";
+    const analysis = await analyzeError({
+      error_output: errorOutput,
+      command: `pnpm dev --token ${commandToken}`,
+      cwd,
+      package_context: {
+        dependencies: { next: "latest" },
+        OPENAI_API_KEY: openAiKey
+      },
+      relevant_files: [
+        {
+          path: "src/app.ts",
+          excerpt: `password=${filePassword}`
+        }
+      ],
+      environment: {
+        VERCEL_TOKEN: vercelToken
+      }
+    });
+
+    const stripeKey = "sk_live_1234567890abcdefghijklmnop";
+    const cookieSecret = "session=legacysecret";
+    const githubPat = "github_pat_1234567890abcdefghijklmnopqrstuvwxyz";
+    const memoryPath = getMemoryFilePath(cwd);
+    await mkdir(path.dirname(memoryPath), { recursive: true });
+    await writeFile(
+      memoryPath,
+      `${JSON.stringify({
+        timestamp: new Date().toISOString(),
+        analysis_id: analysis.analysis_id,
+        fingerprint: analysis.fingerprint,
+        stack: analysis.stack,
+        fix_attempted: `Reconfigured Stripe key ${stripeKey}.`,
+        worked: true,
+        verification_command: `pnpm test with Cookie: ${cookieSecret}`,
+        verification_result: "passed",
+        notes: `Legacy note ${githubPat}`
+      })}\n`,
+      "utf8"
+    );
+
+    const output = await analyzeError({
+      error_output: errorOutput,
+      command: `pnpm dev --token ${commandToken}`,
+      cwd,
+      package_context: {
+        dependencies: { next: "latest" },
+        OPENAI_API_KEY: openAiKey
+      },
+      relevant_files: [
+        {
+          path: "src/app.ts",
+          excerpt: `password=${filePassword}`
+        }
+      ],
+      environment: {
+        VERCEL_TOKEN: vercelToken
+      }
+    });
+    const serialized = JSON.stringify(output);
+
+    for (const rawSecret of [
+      "postgres://user:pass@localhost/app",
+      "user:pass",
+      "abcdefghijklmnopqrstuvwxyz",
+      commandToken,
+      openAiKey,
+      filePassword,
+      vercelToken,
+      stripeKey,
+      cookieSecret,
+      githubPat
+    ]) {
+      expect(serialized).not.toContain(rawSecret);
+    }
+    expect(serialized).toContain("[REDACTED_DATABASE_URL]");
+    expect(serialized).toContain("[REDACTED_AUTH_HEADER]");
+    expect(serialized).toContain("[REDACTED_SECRET]");
+    expect(serialized).toContain("[REDACTED_COOKIE]");
   });
 
   it("stores failed verification results as worked false", async () => {

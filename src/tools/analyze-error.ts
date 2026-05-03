@@ -44,7 +44,7 @@ export async function analyzeError(input: AnalyzeErrorInput): Promise<FixBrief> 
     avoid
   });
 
-  return fixBriefSchema.parse({
+  const output = fixBriefSchema.parse({
     analysis_id: analysisId,
     fingerprint,
     stack,
@@ -59,6 +59,8 @@ export async function analyzeError(input: AnalyzeErrorInput): Promise<FixBrief> 
       )
     })
   });
+
+  return fixBriefSchema.parse(redactUnknown(output));
 }
 
 async function writeAnalysisRegistry({
