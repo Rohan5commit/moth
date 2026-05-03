@@ -1,14 +1,22 @@
 import { z } from "zod";
 
+const vagueVerificationCommands = new Set(["not run", "none", "n/a", "unknown"]);
+
+const requiredTrimmedString = (fieldName: string): z.ZodString =>
+  z.string().trim().min(1, `${fieldName} is required`);
+
 export const rememberFixResultInputSchema = z.object({
-  analysis_id: z.string().min(1, "analysis_id is required"),
-  fingerprint: z.string().min(1, "fingerprint is required"),
-  stack: z.string().min(1, "stack is required"),
-  fix_attempted: z.string().min(1, "fix_attempted is required"),
-  verification_command: z.string().min(1, "verification_command is required"),
+  analysis_id: requiredTrimmedString("analysis_id"),
+  fingerprint: requiredTrimmedString("fingerprint"),
+  stack: requiredTrimmedString("stack"),
+  fix_attempted: requiredTrimmedString("fix_attempted"),
+  verification_command: requiredTrimmedString("verification_command").refine(
+    (command) => !vagueVerificationCommands.has(command.toLowerCase()),
+    "verification_command must be the concrete command that was actually run"
+  ),
   verification_result: z.enum(["passed", "failed"]),
-  notes: z.string().optional()
-});
+  notes: z.string().trim().optional()
+}).strict();
 
 export const rememberFixResultOutputSchema = z.object({
   recorded: z.literal(true),

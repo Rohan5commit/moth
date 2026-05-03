@@ -1,15 +1,20 @@
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  appendAnalysisRegistryRecord,
+  getAnalysisRegistryPath
+} from "../src/core/analysis-registry.js";
+import { clearAnalysisProjectPathsForTests } from "../src/core/analysis-store.js";
 import { generateFingerprint } from "../src/core/fingerprint.js";
 import { normalizeError } from "../src/core/normalize-error.js";
 import { redactText, redactUnknown } from "../src/core/redact.js";
 import { detectStack } from "../src/core/detect-stack.js";
-import { readMemory } from "../src/core/memory-store.js";
+import { readMemory, resolveProjectCwd } from "../src/core/memory-store.js";
 import { createMothServer } from "../src/server.js";
 import { analyzeErrorInputSchema } from "../src/schemas/analyze-error.schema.js";
 import { fixBriefSchema } from "../src/schemas/fix-brief.schema.js";
@@ -21,6 +26,19 @@ import { analyzeError } from "../src/tools/analyze-error.js";
 import { rememberFixResult } from "../src/tools/remember-fix-result.js";
 
 describe("Moth v0.1", () => {
+  beforeEach(async () => {
+    const userDataDir = await tempDir();
+    vi.stubEnv("LOCALAPPDATA", userDataDir);
+    vi.stubEnv("HOME", userDataDir);
+    vi.stubEnv("USERPROFILE", userDataDir);
+    clearAnalysisProjectPathsForTests();
+  });
+
+  afterEach(() => {
+    clearAnalysisProjectPathsForTests();
+    vi.unstubAllEnvs();
+  });
+
   it("redacts common secrets in text and structured values", () => {
     const redacted = redactText(
       "OPENAI_API_KEY=sk-1234567890abcdefghijkl DATABASE_URL=postgres://user:pass@localhost/db Authorization: Bearer abcdefghijklmnopqrstuvwxyz"
@@ -79,6 +97,33 @@ describe("Moth v0.1", () => {
       ...rememberInput,
       verification_command: undefined
     }).success).toBe(false);
+    for (const verification_command of ["not run", "none", " n/a ", "unknown"]) {
+      expect(rememberFixResultInputSchema.safeParse({
+        ...rememberInput,
+        verification_command
+      }).success).toBe(false);
+    }
+    expect(rememberFixResultInputSchema.safeParse({
+      ...rememberInput,
+      fix_attempted: "   "
+    }).success).toBe(false);
+    expect(rememberFixResultInputSchema.safeParse({
+      ...rememberInput,
+      fingerprint: "   "
+    }).success).toBe(false);
+    expect(rememberFixResultInputSchema.safeParse({
+      ...rememberInput,
+      stack: "   "
+    }).success).toBe(false);
+    expect(rememberFixResultInputSchema.safeParse({
+      ...rememberInput,
+      fix_attempted: "   ",
+      notes: "Only notes were provided"
+    }).success).toBe(false);
+    expect(rememberFixResultInputSchema.safeParse({
+      ...rememberInput,
+      worked: true
+    }).success).toBe(false);
     expect(rememberFixResultInputSchema.safeParse({
       ...rememberInput,
       verification_result: undefined
@@ -109,6 +154,28 @@ describe("Moth v0.1", () => {
     });
     expect(second.analysis_id).toBe(output.analysis_id);
     expect(second.fingerprint).toBe(output.fingerprint);
+  });
+
+  it("resolves analyze_error cwd to the project root and writes the analysis registry", async () => {
+    const project = await tempProject();
+    const nestedCwd = path.join(project, "src", "app");
+    await mkdir(nestedCwd, { recursive: true });
+
+    const output = await analyzeError({
+      error_output: "src/app.ts:1:1 - error TS2307: Cannot find module '@/x'",
+      cwd: nestedCwd,
+      package_context: deps({ typescript: "latest" })
+    });
+
+    expect(resolveProjectCwd(nestedCwd)).toBe(project);
+
+    const registryRecords = await readRegistryRecords();
+    const registryRecord = registryRecords.find((record) => record.analysis_id === output.analysis_id);
+    expect(registryRecord).toMatchObject({
+      analysis_id: output.analysis_id,
+      fingerprint: output.fingerprint,
+      project_path: project
+    });
   });
 
   it("remembers a redacted fix result in project-local JSONL memory", async () => {
@@ -167,12 +234,89 @@ describe("Moth v0.1", () => {
     expect(records[0].verification_result).toBe("failed");
   });
 
+  it("uses the in-process analysis mapping before persisted registry entries", async () => {
+    const project = await tempProject();
+    const otherProject = await tempProject();
+    const analysis = await analyzeError({
+      error_output: "error TS2307: Cannot find module '@/components/Button'",
+      cwd: project,
+      package_context: deps({ typescript: "latest" })
+    });
+
+    await appendAnalysisRegistryRecord({
+      timestamp: new Date().toISOString(),
+      analysis_id: analysis.analysis_id,
+      fingerprint: analysis.fingerprint,
+      project_path: otherProject
+    });
+
+    await rememberFixResult({
+      analysis_id: analysis.analysis_id,
+      fingerprint: analysis.fingerprint,
+      stack: analysis.stack,
+      fix_attempted: "Added the missing tsconfig path alias.",
+      verification_command: "pnpm typecheck",
+      verification_result: "passed"
+    });
+
+    expect(await readMemory(project)).toHaveLength(1);
+    expect(await readMemory(otherProject)).toHaveLength(0);
+  });
+
+  it("uses the persisted registry mapping when in-process analysis state is missing", async () => {
+    const project = await tempProject();
+    const analysis = await analyzeError({
+      error_output: "error TS2307: Cannot find module '@/components/Button'",
+      cwd: project,
+      package_context: deps({ typescript: "latest" })
+    });
+    clearAnalysisProjectPathsForTests();
+
+    await rememberFixResult({
+      analysis_id: analysis.analysis_id,
+      fingerprint: analysis.fingerprint,
+      stack: analysis.stack,
+      fix_attempted: "Added the missing tsconfig path alias.",
+      verification_command: "pnpm typecheck",
+      verification_result: "passed"
+    });
+
+    const records = await readMemory(project);
+    expect(records).toHaveLength(1);
+    expect(records[0].analysis_id).toBe(analysis.analysis_id);
+  });
+
+  it("falls back to process.cwd() when no analysis mapping exists", async () => {
+    const project = await tempProject();
+    const originalCwd = process.cwd();
+
+    try {
+      process.chdir(project);
+      await rememberFixResult({
+        analysis_id: "analysis_without_mapping",
+        fingerprint: "moth-without-mapping",
+        stack: "TypeScript",
+        fix_attempted: "Added the missing tsconfig path alias.",
+        verification_command: "pnpm typecheck",
+        verification_result: "passed"
+      });
+    } finally {
+      process.chdir(originalCwd);
+    }
+
+    const records = await readMemory(project);
+    expect(records).toHaveLength(1);
+    expect(records[0].analysis_id).toBe("analysis_without_mapping");
+  });
+
   it("uses prior successful fixes and lists prior failed fixes in avoid", async () => {
-    const cwd = await tempDir();
+    const cwd = await tempProject();
+    const nestedCwd = path.join(cwd, "src", "app");
+    await mkdir(nestedCwd, { recursive: true });
     const error = "src/page.tsx:1:1 - error TS2307: Cannot find module '@/components/Button'";
     const first = await analyzeError({
       error_output: error,
-      cwd,
+      cwd: nestedCwd,
       package_context: deps({ typescript: "latest" })
     });
 
@@ -198,10 +342,11 @@ describe("Moth v0.1", () => {
 
     const second = await analyzeError({
       error_output: error,
-      cwd,
+      cwd: nestedCwd,
       package_context: deps({ typescript: "latest" })
     });
 
+    expect(await readMemory(cwd)).toHaveLength(2);
     expect(second.prior_project_fixes[0].fix_attempted).toBe("Added the missing tsconfig path alias.");
     expect(second.prior_project_fixes[0].verification_command).toBe("pnpm typecheck");
     expect(second.prior_project_fixes[0].verification_result).toBe("passed");
@@ -290,6 +435,31 @@ async function fixture(name: string): Promise<string> {
 
 async function tempDir(): Promise<string> {
   return mkdtemp(path.join(os.tmpdir(), "moth-test-"));
+}
+
+async function tempProject(): Promise<string> {
+  const project = path.resolve(await tempDir());
+  await writeFile(path.join(project, "package.json"), "{}\n", "utf8");
+  return project;
+}
+
+async function readRegistryRecords(): Promise<Array<{
+  timestamp: string;
+  analysis_id: string;
+  fingerprint: string;
+  project_path: string;
+}>> {
+  const content = await readFile(getAnalysisRegistryPath(), "utf8");
+  return content
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as {
+      timestamp: string;
+      analysis_id: string;
+      fingerprint: string;
+      project_path: string;
+    });
 }
 
 function deps(dependencies: Record<string, string>): { dependencies: Record<string, string> } {

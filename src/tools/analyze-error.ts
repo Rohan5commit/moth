@@ -1,6 +1,7 @@
 import { analyzeErrorInputSchema, type AnalyzeErrorInput } from "../schemas/analyze-error.schema.js";
 import { fixBriefSchema, type FixBrief } from "../schemas/fix-brief.schema.js";
-import { rememberAnalysisCwd } from "../core/analysis-store.js";
+import { appendAnalysisRegistryRecord } from "../core/analysis-registry.js";
+import { rememberAnalysisProjectPath } from "../core/analysis-store.js";
 import { buildBrief } from "../core/build-brief.js";
 import { detectStack } from "../core/detect-stack.js";
 import { generateAnalysisId, generateFingerprint } from "../core/fingerprint.js";
@@ -18,7 +19,12 @@ export async function analyzeError(input: AnalyzeErrorInput): Promise<FixBrief> 
   const projectCwd = resolveProjectCwd(redactedInput.cwd);
   const analysisId = generateAnalysisId(fingerprint, projectCwd);
 
-  rememberAnalysisCwd(analysisId, projectCwd);
+  rememberAnalysisProjectPath(analysisId, projectCwd);
+  await writeAnalysisRegistry({
+    analysis_id: analysisId,
+    fingerprint,
+    project_path: projectCwd
+  });
 
   const memory = await readMemory(projectCwd);
   const memoryMatches = matchMemory({
@@ -53,6 +59,27 @@ export async function analyzeError(input: AnalyzeErrorInput): Promise<FixBrief> 
       )
     })
   });
+}
+
+async function writeAnalysisRegistry({
+  analysis_id,
+  fingerprint,
+  project_path
+}: {
+  analysis_id: string;
+  fingerprint: string;
+  project_path: string;
+}): Promise<void> {
+  try {
+    await appendAnalysisRegistryRecord({
+      timestamp: new Date().toISOString(),
+      analysis_id,
+      fingerprint,
+      project_path
+    });
+  } catch {
+    // The registry is a convenience for restart recovery; analysis should still work without it.
+  }
 }
 
 function confidenceFor({

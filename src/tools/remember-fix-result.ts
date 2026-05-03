@@ -1,5 +1,6 @@
-import { getAnalysisCwd } from "../core/analysis-store.js";
-import { appendMemory } from "../core/memory-store.js";
+import { findRegisteredProjectPath } from "../core/analysis-registry.js";
+import { getAnalysisProjectPath } from "../core/analysis-store.js";
+import { appendMemory, resolveProjectCwd } from "../core/memory-store.js";
 import { redactUnknown } from "../core/redact.js";
 import { fixMemoryRecordSchema } from "../schemas/fix-memory-record.schema.js";
 import {
@@ -18,12 +19,30 @@ export async function rememberFixResult(input: RememberFixResultInput): Promise<
     ...redactedInput,
     worked: redactedInput.verification_result === "passed"
   });
-  const cwd = getAnalysisCwd(redactedInput.analysis_id) ?? process.cwd();
-  const memoryPath = await appendMemory(cwd, record);
+  const projectPath = await resolveMemoryProjectPath(redactedInput.analysis_id);
+  const memoryPath = await appendMemory(projectPath, record);
 
   return rememberFixResultOutputSchema.parse({
     recorded: true,
     memory_path: memoryPath,
     timestamp
   });
+}
+
+async function resolveMemoryProjectPath(analysisId: string): Promise<string> {
+  const inProcessProjectPath = getAnalysisProjectPath(analysisId);
+  if (inProcessProjectPath) {
+    return inProcessProjectPath;
+  }
+
+  try {
+    const registeredProjectPath = await findRegisteredProjectPath(analysisId);
+    if (registeredProjectPath) {
+      return registeredProjectPath;
+    }
+  } catch {
+    // Fall back safely if the restart registry is unreadable.
+  }
+
+  return resolveProjectCwd(process.cwd());
 }

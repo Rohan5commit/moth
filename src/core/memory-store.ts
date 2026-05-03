@@ -1,11 +1,26 @@
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { fixMemoryRecordSchema, type FixMemoryRecord } from "../schemas/fix-memory-record.schema.js";
 
 export const MEMORY_RELATIVE_PATH = path.join(".moth", "fix-memory.jsonl");
+const PROJECT_ROOT_MARKERS = ["package.json", "pnpm-lock.yaml", ".git"];
 
 export function resolveProjectCwd(cwd?: string): string {
-  return path.resolve(cwd ?? process.cwd());
+  const startingCwd = path.resolve(cwd ?? process.cwd());
+  let current = startingCwd;
+
+  for (;;) {
+    if (PROJECT_ROOT_MARKERS.some((marker) => existsSync(path.join(current, marker)))) {
+      return current;
+    }
+
+    const parent = path.dirname(current);
+    if (parent === current) {
+      return startingCwd;
+    }
+
+    current = parent;
+  }
 }
 
 export function getMemoryFilePath(cwd?: string): string {

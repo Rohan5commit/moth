@@ -39,7 +39,7 @@ export function createMothServer(): McpServer {
     {
       title: "Remember Fix Result",
       description:
-        "Record verified project-local fix memory after an applied fix and a clear verification pass or failure.",
+        "Record verified project-local fix memory only after a fix/change was actually attempted, the verification command was actually run, and the result is clearly passed or failed.",
       inputSchema: rememberFixResultInputSchema.shape,
       outputSchema: rememberFixResultOutputSchema.shape
     },
