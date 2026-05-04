@@ -328,7 +328,7 @@ describe("Moth v0.1", () => {
       }
     });
 
-    const stripeKey = "sk_live_1234567890abcdefghijklmnop";
+    const stripeKey = "mock_stripe_key_1234567890abcdef";
     const cookieSecret = "session=legacysecret";
     const githubPat = "github_pat_1234567890abcdefghijklmnopqrstuvwxyz";
     const memoryPath = getMemoryFilePath(cwd);
