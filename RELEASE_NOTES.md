@@ -21,4 +21,4 @@ analyze_error
 
 ## Scope
 
-Moth does not edit code, run shell commands, crawl repositories, start watchers, require a backend service, use a sandbox, perform live web research, or provide a verified global bug database.
+Moth does not edit code, run shell commands, crawl repositories, start watchers, require a backend service, use a sandbox, or provide a verified global bug database. The MCP server itself does not perform live web research; compatible agents may use their own search tools, guided by Moth skills, when external sources are needed.
