@@ -1,7 +1,13 @@
-# Moth
+<p align="center">
+  <img src="https://github.com/stfade/moth/blob/main/assets/moth-logo.png?raw=true" width="120" alt="Moth Logo" />
+</p>
 
-[![npm version](https://badge.fury.io/js/@stfade%2Fmoth.svg)](https://www.npmjs.com/package/@stfade/moth)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+<h1 align="center">Moth</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@stfade/moth"><img src="https://badge.fury.io/js/@stfade%2Fmoth.svg" alt="npm version"></a>
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+</p>
 
 Moth is a lightweight MCP server for project-local bug-fix analysis and verified fix memory.
 
