@@ -15,7 +15,9 @@
     ".codex-plugin",
     ".mcp.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "RELEASE_NOTES.md"
   ],
   "scripts": {
     "dev": "tsx src/server.ts",

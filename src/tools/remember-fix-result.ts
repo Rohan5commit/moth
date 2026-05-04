@@ -22,11 +22,11 @@ export async function rememberFixResult(input: RememberFixResultInput): Promise<
   const projectPath = await resolveMemoryProjectPath(redactedInput.analysis_id);
   const memoryPath = await appendMemory(projectPath, record);
 
-  return rememberFixResultOutputSchema.parse({
+  return rememberFixResultOutputSchema.parse(redactUnknown({
     recorded: true,
     memory_path: memoryPath,
     timestamp
-  });
+  }));
 }
 
 async function resolveMemoryProjectPath(analysisId: string): Promise<string> {
