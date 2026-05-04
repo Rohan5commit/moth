@@ -1,0 +1,12 @@
+---
+description: Use Moth for error analysis and verified fix memory.
+alwaysApply: true
+---
+
+Use Moth when a command fails or an error log is provided.
+
+Call `analyze_error` before patching.
+
+Call `remember_fix_result` only after a fix was attempted and verification produced a clear `passed` or `failed` result.
+
+Never call `remember_fix_result` for suggestions only.

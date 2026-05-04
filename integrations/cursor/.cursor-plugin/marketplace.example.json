@@ -1,0 +1,16 @@
+{
+  "name": "moth-cursor-marketplace",
+  "owner": {
+    "name": "Samet Taslioglu"
+  },
+  "metadata": {
+    "description": "Example single-plugin Cursor marketplace scaffold for Moth."
+  },
+  "plugins": [
+    {
+      "name": "moth",
+      "source": ".",
+      "description": "Source-backed bug-fix analysis and verified local fix memory."
+    }
+  ]
+}

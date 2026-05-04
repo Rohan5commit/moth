@@ -2,13 +2,20 @@
 
 Requirement: Node.js with npm/npx available.
 
+Install the extension from a local path or GitHub URL:
+
+```bash
+gemini extensions install ./integrations/gemini-cli
+gemini extensions install <path-or-github-url>
+```
+
 MCP command:
 
 ```bash
 npx -y @stfade/moth moth-mcp
 ```
 
-`.gemini/settings.json` snippet:
+Manual settings fallback:
 
 ```json
 {
@@ -21,14 +28,12 @@ npx -y @stfade/moth moth-mcp
 }
 ```
 
-Lifecycle rule:
+Merge `settings.json` into your Gemini CLI settings if extension installation is not available or if workspace settings should override extension configuration.
+
+Verified memory lifecycle:
 
 ```txt
 Use analyze_error before fixing.
-Call remember_fix_result only after:
-1. a fix was attempted
-2. verification command was run
-3. result is clearly passed or failed
+Call remember_fix_result only after a fix was attempted, a verification command was run, and the result is clearly passed or failed.
+Never call remember_fix_result for suggestions only.
 ```
-
-Do not call `remember_fix_result` after only receiving a suggestion.

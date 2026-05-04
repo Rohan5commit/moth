@@ -2,137 +2,38 @@
 
 Moth is a lightweight TypeScript MCP server for source-backed bug-fix analysis and verified project-local fix memory.
 
-Moth receives error output through MCP, redacts likely secrets, normalizes the error, detects the likely stack, checks project-local fix memory, and returns a structured fix brief. It does not edit code, run shell commands, crawl repositories, start watchers, or require a backend database.
+It receives error output through MCP, redacts likely secrets, normalizes the error, detects the likely stack, checks local fix memory, and returns a structured fix brief. Moth does not edit code, run shell commands, crawl repositories, start watchers, or require a backend database.
 
 ## Install
 
-Install globally:
+Run directly:
+
+```bash
+npx -y @stfade/moth moth-mcp
+```
+
+Or install globally:
 
 ```bash
 npm install -g @stfade/moth
 moth-mcp
 ```
 
-Or run directly:
+## Supported Clients
+
+- [Codex](integrations/codex/README.md)
+- [Claude Code](integrations/claude-code/README.md)
+- [Cursor](integrations/cursor/README.md)
+- [Gemini CLI](integrations/gemini-cli/README.md)
+- [Gemini Antigravity](integrations/gemini-antigravity/README.md)
+- [OpenCode](integrations/opencode/README.md)
+- [Generic MCP](integrations/generic/README.md)
+
+All wrappers call the same npm package and binary:
 
 ```bash
 npx -y @stfade/moth moth-mcp
 ```
-
-## Generic MCP Config
-
-```json
-{
-  "mcpServers": {
-    "moth": {
-      "command": "npx",
-      "args": ["-y", "@stfade/moth", "moth-mcp"]
-    }
-  }
-}
-```
-
-The root `.mcp.json` adds startup and tool timeouts for clients that support them.
-
-## Codex Plugin
-
-The package includes a Codex plugin manifest at `.codex-plugin/plugin.json`. It references:
-
-- skills: `./skills/`
-- MCP config: `./.mcp.json`
-
-The plugin starts the same npm binary:
-
-```bash
-npx -y @stfade/moth moth-mcp
-```
-
-## Client Examples
-
-Codex:
-
-```json
-{
-  "mcpServers": {
-    "moth": {
-      "command": "npx",
-      "args": ["-y", "@stfade/moth", "moth-mcp"],
-      "startup_timeout_sec": 20,
-      "tool_timeout_sec": 60
-    }
-  }
-}
-```
-
-Claude Code:
-
-```json
-{
-  "mcpServers": {
-    "moth": {
-      "command": "npx",
-      "args": ["-y", "@stfade/moth", "moth-mcp"]
-    }
-  }
-}
-```
-
-Cursor:
-
-```json
-{
-  "mcpServers": {
-    "moth": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@stfade/moth", "moth-mcp"]
-    }
-  }
-}
-```
-
-Gemini CLI:
-
-```json
-{
-  "mcpServers": {
-    "moth": {
-      "command": "npx",
-      "args": ["-y", "@stfade/moth", "moth-mcp"]
-    }
-  }
-}
-```
-
-Gemini Antigravity:
-
-```json
-{
-  "mcpServers": {
-    "moth": {
-      "command": "npx",
-      "args": ["-y", "@stfade/moth", "moth-mcp"]
-    }
-  }
-}
-```
-
-OpenCode:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "moth": {
-      "type": "local",
-      "command": ["npx", "-y", "@stfade/moth", "moth-mcp"],
-      "enabled": true
-    }
-  }
-}
-```
-
-Short client-specific examples are also available under `integrations/`.
 
 ## Tools
 
@@ -151,11 +52,6 @@ analyze_error
 -> call remember_fix_result with verification_command and verification_result
 ```
 
-Call `remember_fix_result` only after:
-1. a fix was attempted
-2. verification command was run
-3. result is clearly passed or failed
-
 Do not call `remember_fix_result` after only receiving a suggestion, without a verification command, or when the result is ambiguous.
 
 ## Local Memory
@@ -166,14 +62,7 @@ Project-local verified fix memory is stored at:
 .moth/fix-memory.jsonl
 ```
 
-Moth may also write an analysis registry outside the project so `analysis_id` can be mapped back to the project path after an MCP server restart:
-
-```txt
-Windows: %LOCALAPPDATA%\Moth\analysis-registry.jsonl
-Other platforms: ~/.moth/analysis-registry.jsonl
-```
-
-`analyze_error` may update only this Moth-owned registry metadata. `remember_fix_result` is the only tool that writes project-local fix memory.
+Moth may also write Moth-owned analysis registry metadata outside the project so `analysis_id` can be mapped back to the project path after an MCP server restart. `remember_fix_result` is the only tool that writes project-local fix memory.
 
 ## Safety
 

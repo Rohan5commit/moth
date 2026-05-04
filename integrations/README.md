@@ -6,12 +6,16 @@ All integrations start the same Moth MCP server binary:
 npx -y @stfade/moth moth-mcp
 ```
 
-These files are lightweight client configuration examples. They do not contain or fork Moth logic.
+| Client | Status |
+| --- | --- |
+| Codex | Plugin-ready |
+| Claude Code | Plugin-ready |
+| Cursor | Plugin-ready scaffold |
+| Gemini CLI | Extension-ready |
+| Gemini Antigravity | MCP config-ready |
+| OpenCode | MCP config-ready |
+| Generic MCP | Config-ready |
 
-Use `analyze_error` before fixing.
-Call `remember_fix_result` only after:
-1. a fix was attempted
-2. verification command was run
-3. result is clearly passed or failed
+Marketplace and plugin wrappers contain metadata, MCP config, skills, or rules only. No client-specific core logic exists, and no wrapper imports from `src/` or forks the MCP server.
 
-Do not call `remember_fix_result` after only receiving a suggestion.
+Use `analyze_error` before fixing. Call `remember_fix_result` only after a fix was attempted, a verification command was run, and the result is clearly passed or failed.

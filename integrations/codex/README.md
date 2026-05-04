@@ -1,6 +1,12 @@
 # Moth for Codex
 
-Requirement: Node.js with npm/npx available.
+Moth is plugin-ready for Codex at the package root:
+
+```txt
+.codex-plugin/plugin.json
+.mcp.json
+skills/
+```
 
 MCP command:
 
@@ -8,29 +14,12 @@ MCP command:
 npx -y @stfade/moth moth-mcp
 ```
 
-Config snippet:
-
-```json
-{
-  "mcpServers": {
-    "moth": {
-      "command": "npx",
-      "args": ["-y", "@stfade/moth", "moth-mcp"],
-      "startup_timeout_sec": 20,
-      "tool_timeout_sec": 60
-    }
-  }
-}
-```
+This directory keeps compatibility copies of the Codex manifest, MCP config, and skills for review or client-specific packaging. The canonical plugin wrapper remains the package root.
 
 Lifecycle rule:
 
 ```txt
 Use analyze_error before fixing.
-Call remember_fix_result only after:
-1. a fix was attempted
-2. verification command was run
-3. result is clearly passed or failed
+Call remember_fix_result only after a fix was attempted, a verification command was run, and the result is clearly passed or failed.
+Never call remember_fix_result for suggestions only.
 ```
-
-Do not call `remember_fix_result` after only receiving a suggestion.

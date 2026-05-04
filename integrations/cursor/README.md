@@ -8,13 +8,12 @@ MCP command:
 npx -y @stfade/moth moth-mcp
 ```
 
-`.cursor/mcp.json` snippet:
+Cursor MCP config:
 
 ```json
 {
   "mcpServers": {
     "moth": {
-      "type": "stdio",
       "command": "npx",
       "args": ["-y", "@stfade/moth", "moth-mcp"]
     }
@@ -22,14 +21,18 @@ npx -y @stfade/moth moth-mcp
 }
 ```
 
-Lifecycle rule:
+This wrapper includes:
+
+- `.cursor-plugin/plugin.json` for plugin metadata.
+- `mcp.json` for MCP server configuration.
+- `skills/` copied from the root Moth skills.
+- `rules/moth.mdc` for Cursor agent lifecycle guidance.
+- `.cursor-plugin/marketplace.example.json` as a local marketplace scaffold.
+
+Verified memory lifecycle:
 
 ```txt
 Use analyze_error before fixing.
-Call remember_fix_result only after:
-1. a fix was attempted
-2. verification command was run
-3. result is clearly passed or failed
+Call remember_fix_result only after a fix was attempted, a verification command was run, and the result is clearly passed or failed.
+Never call remember_fix_result for suggestions only.
 ```
-
-Do not call `remember_fix_result` after only receiving a suggestion.

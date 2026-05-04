@@ -1,0 +1,18 @@
+{
+  "name": "moth",
+  "version": "0.1.0",
+  "description": "Source-backed bug-fix analysis and verified local fix memory for AI coding agents.",
+  "author": {
+    "name": "Samet Taslioglu"
+  },
+  "license": "MIT",
+  "category": "development",
+  "keywords": ["mcp", "debugging", "bug-fix", "developer-tools", "claude-code"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "moth": {
+      "command": "npx",
+      "args": ["-y", "@stfade/moth", "moth-mcp"]
+    }
+  }
+}

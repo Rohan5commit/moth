@@ -2,15 +2,17 @@
 
 Requirement: Node.js with npm/npx available.
 
-MCP command:
+OpenCode currently uses MCP config for this wrapper. Copy or merge `opencode.jsonc` into your project or user OpenCode config.
+
+No separate Moth core package is needed. This config runs the canonical npm package:
 
 ```bash
 npx -y @stfade/moth moth-mcp
 ```
 
-`opencode.json` snippet:
+Config:
 
-```json
+```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
@@ -27,10 +29,6 @@ Lifecycle rule:
 
 ```txt
 Use analyze_error before fixing.
-Call remember_fix_result only after:
-1. a fix was attempted
-2. verification command was run
-3. result is clearly passed or failed
+Call remember_fix_result only after a fix was attempted, a verification command was run, and the result is clearly passed or failed.
+Never call remember_fix_result for suggestions only.
 ```
-
-Do not call `remember_fix_result` after only receiving a suggestion.
