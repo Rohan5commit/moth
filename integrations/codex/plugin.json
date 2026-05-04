@@ -1,0 +1,24 @@
+{
+  "name": "moth",
+  "version": "0.1.0",
+  "description": "Source-backed bug-fix analysis and verified local fix memory for AI coding agents.",
+  "author": {
+    "name": "Samet Taşlıoğlu"
+  },
+  "license": "MIT",
+  "keywords": ["mcp", "debugging", "bug-fix", "developer-tools", "codex"],
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "Moth",
+    "shortDescription": "Analyze errors and remember verified fixes.",
+    "longDescription": "Moth helps AI coding agents analyze errors, produce structured fix briefs, and store project-local verified fix memory.",
+    "developerName": "Samet Taşlıoğlu",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "defaultPrompt": [
+      "Use Moth to analyze this error before fixing it.",
+      "After applying a fix and running verification, use Moth to record the verified fix result."
+    ]
+  }
+}

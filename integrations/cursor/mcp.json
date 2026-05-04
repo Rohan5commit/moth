@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "moth": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@stfade/moth", "moth-mcp"]
+    }
+  }
+}
