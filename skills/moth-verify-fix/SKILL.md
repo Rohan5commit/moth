@@ -20,8 +20,14 @@ Choose the narrowest command that can disprove the fix:
 1. Run the smallest command that covers the changed behavior.
 2. If it fails, use the new output as the next error context instead of guessing.
 3. If it passes, run one broader command only when the change touched shared behavior.
-4. Call `remember_fix_result` only after a fix was attempted and verification clearly passed or failed.
-5. Record the exact fix attempted, the verification command that actually ran, and `verification_result: "passed"` or `"failed"`.
+4. Auto-call `remember_fix_result` **ONLY** after a fix was attempted and the verification result was verified as `passed` or `failed`.
+   - If verified passed: `verification_result: "passed"`
+   - If verified failed: `verification_result: "failed"` and include the new error output in `notes`.
+5. You must **NEVER** call `remember_fix_result` if:
+   - Only a fix was suggested (user hasn't run it and you haven't applied it)
+   - You didn't apply the changes
+   - You didn't run the verification command yet
+   - The result is ambiguous or unknown
 
 ## Guardrails
 

@@ -144,8 +144,13 @@ Behavior:
 
 * validate required fields
 * may be called automatically only after a fix was applied and verification clearly passed or failed
-* must not be called for suggestions, unapplied changes, missing verification, ambiguous results, or guesses
+* must NOT be called if:
+  * Only a fix was suggested but not applied
+  * Agent did not actually apply the fix
+  * Verification command was not run
+  * The result of the verification is ambiguous
 * derive stored `worked` from `verification_result`
+* if `verification_result` is `failed`, record the new error/failure output in `notes`
 * create `.moth/` if missing
 * append one JSON object per line to `.moth/fix-memory.jsonl`
 * include timestamp
