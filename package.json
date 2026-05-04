@@ -4,7 +4,29 @@
   "license": "MIT",
   "type": "module",
   "main": "dist/server.js",
-  "description": "A lightweight MCP plugin for project-local, source-backed bug-fix analysis and fix memory.",
+  "description": "A lightweight MCP server for project-local bug-fix analysis and verified fix memory.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "debugging",
+    "bug-fix",
+    "typescript",
+    "fix-memory",
+    "ai-coding-agent",
+    "developer-tools"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stfade/moth.git"
+  },
+  "bugs": {
+    "url": "https://github.com/stfade/moth/issues"
+  },
+  "homepage": "https://github.com/stfade/moth#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "packageManager": "pnpm@10.33.2",
   "bin": {
     "moth-mcp": "./dist/server.js"
   },
