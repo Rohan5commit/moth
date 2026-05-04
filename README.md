@@ -1,5 +1,8 @@
 # Moth
 
+[![npm version](https://badge.fury.io/js/@stfade%2Fmoth.svg)](https://www.npmjs.com/package/@stfade/moth)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 Moth is a lightweight MCP server for project-local bug-fix analysis and verified fix memory.
 
 ## What Moth Does
