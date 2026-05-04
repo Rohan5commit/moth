@@ -35,6 +35,12 @@ All wrappers call the same npm package and binary:
 npx -y @stfade/moth moth-mcp
 ```
 
+The Codex plugin wrapper lives at:
+
+```txt
+integrations/codex/
+```
+
 ## Tools
 
 `analyze_error` analyzes provided error output before a fix is attempted. It accepts `error_output`, plus optional `command`, `cwd`, `package_context`, `relevant_files`, and `environment`. It returns an `analysis_id`, `fingerprint`, detected `stack`, likely cause, best first fix, verification guidance, prior successful project fixes, failed fixes to avoid, and confidence.

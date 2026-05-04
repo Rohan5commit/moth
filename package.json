@@ -12,12 +12,11 @@
     "dist",
     "skills",
     "integrations",
-    ".codex-plugin",
     ".mcp.json",
     "README.md",
-    "LICENSE",
     "CHANGELOG.md",
-    "RELEASE_NOTES.md"
+    "RELEASE_NOTES.md",
+    "LICENSE"
   ],
   "scripts": {
     "dev": "tsx src/server.ts",

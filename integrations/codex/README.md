@@ -1,11 +1,11 @@
 # Moth for Codex
 
-Moth is plugin-ready for Codex at the package root:
+Moth is plugin-ready for Codex in this integration wrapper:
 
 ```txt
-.codex-plugin/plugin.json
-.mcp.json
-skills/
+integrations/codex/plugin.json
+integrations/codex/mcp.json
+integrations/codex/skills/
 ```
 
 MCP command:
@@ -14,7 +14,7 @@ MCP command:
 npx -y @stfade/moth moth-mcp
 ```
 
-This directory keeps compatibility copies of the Codex manifest, MCP config, and skills for review or client-specific packaging. The canonical plugin wrapper remains the package root.
+This directory is the canonical Codex plugin wrapper. The package root remains the canonical npm/MCP package.
 
 Lifecycle rule:
 
