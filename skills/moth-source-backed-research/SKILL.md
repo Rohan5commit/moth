@@ -17,14 +17,16 @@ Prefer sources in this order:
 
 ## Workflow
 
-1. Identify the package, framework, error code, command, and version from provided context.
-2. Search narrowly with the error code and package name.
-3. Prefer current primary sources; verify dates and versions when the package changes quickly.
-4. Distill the finding into the smallest change that explains the local error.
-5. Cite links or source names in the fix brief or implementation note.
+1. First decide whether local error output and provided context are enough.
+2. If research is needed, identify the package, framework, error code, command, and version.
+3. Search narrowly with the package name, version, and exact error text.
+4. Prefer primary sources and verify dates/versions for fast-moving packages.
+5. Turn the finding into the smallest change that explains the local error.
+6. Cite source names or links in the fix brief when available.
 
 ## Guardrails
 
+- Do not research just to research.
 - Do not rely on random snippets that do not match the installed version.
 - Do not quote long source passages.
-- Do not use external research when the local error and provided context are already enough.
+- Do not use external research when local context already explains the fix.

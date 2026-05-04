@@ -1,4 +1,4 @@
 interface:
   display_name: "Moth Source Backed Research"
   short_description: "Prefer credible sources for fixes."
-  default_prompt: "Research this fix with source-backed evidence."
+  default_prompt: "Use source-backed research only if local context is not enough. Prefer official docs, changelogs, maintainer GitHub threads, and version-matched sources."

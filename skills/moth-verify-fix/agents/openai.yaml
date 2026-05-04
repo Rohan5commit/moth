@@ -1,4 +1,4 @@
 interface:
   display_name: "Moth Verify Fix"
   short_description: "Verify fixes with the smallest useful check."
-  default_prompt: "Verify this fix with the smallest relevant command."
+  default_prompt: "Verify this fix with the smallest relevant command. Record the result with Moth only if the command clearly passed or failed."
